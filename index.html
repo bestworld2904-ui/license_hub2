@@ -1,0 +1,2395 @@
+<!DOCTYPE html>
+<html lang="vi" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LicenseHub — Quản lý Thời hạn Phần mềm Bản quyền</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    if (typeof tailwind !== 'undefined') {
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          boxShadow: {
+            soft: '0 2px 12px -2px rgba(15, 23, 42, 0.06), 0 1px 3px -1px rgba(15, 23, 42, 0.04)',
+          },
+        },
+      },
+    };
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    html.dark {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .modal-backdrop {
+      backdrop-filter: blur(4px);
+    }
+    /* Custom thin scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.65);
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.18s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 flex items-center justify-center text-white shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate">LicenseHub</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block truncate">Quản lý thời hạn phần mềm bản quyền</p>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btnExport" type="button" title="Sao lưu dữ liệu ra file JSON"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span class="hidden md:inline">Sao lưu</span>
+        </button>
+
+        <button id="btnImportTrigger" type="button" title="Khôi phục dữ liệu từ file JSON"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span class="hidden md:inline">Khôi phục</span>
+        </button>
+        <input id="inputImportFile" type="file" accept=".json,application/json" class="hidden" />
+
+        <button id="btnThemeToggle" type="button" aria-label="Chuyển đổi giao diện Sáng/Tối" title="Chuyển đổi Sáng / Tối"
+          class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition">
+          <svg id="iconSun" class="w-4 h-4 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="iconMoon" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+
+        <button id="btnAddSoftware" type="button"
+          class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white shadow-sm transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Thêm mới</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Sample Data Notice Banner -->
+    <div id="sampleBanner" class="hidden rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/80 dark:bg-indigo-950/40 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 text-sm text-indigo-900 dark:text-indigo-200">
+        <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>Đang có <strong id="sampleCountText">5</strong> phần mềm mẫu để bạn kiểm tra nhanh các trạng thái. Dữ liệu được lưu trực tiếp trên trình duyệt.</span>
+      </div>
+      <button id="btnClearSample" type="button"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100/70 dark:hover:bg-indigo-900/40 transition">
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+        </svg>
+        Xóa dữ liệu mẫu
+      </button>
+    </div>
+
+    <!-- Dashboard Stats -->
+    <section aria-label="Thống kê nhanh" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Total -->
+      <button type="button" data-quick-filter="all"
+        class="text-left group bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-soft hover:border-indigo-300 dark:hover:border-indigo-700 transition">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Tổng phần mềm</span>
+          <span class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+            </svg>
+          </span>
+        </div>
+        <div class="mt-2.5 flex items-baseline gap-2">
+          <span id="statTotal" class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">0</span>
+          <span id="statBreakdown" class="text-xs text-slate-500 dark:text-slate-400 truncate">0 định kỳ · 0 vĩnh viễn</span>
+        </div>
+      </button>
+
+      <!-- Expiring Soon -->
+      <button type="button" data-quick-filter="expiring"
+        class="text-left group bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-amber-200/80 dark:border-amber-900/50 shadow-soft hover:border-amber-400 dark:hover:border-amber-700 transition">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">Sắp hết hạn (≤ 30 ngày)</span>
+          <span class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </span>
+        </div>
+        <div class="mt-2.5 flex items-baseline gap-2">
+          <span id="statExpiring" class="text-2xl sm:text-3xl font-bold text-amber-600 dark:text-amber-400">0</span>
+          <span id="statCriticalNote" class="text-xs text-amber-700/80 dark:text-amber-300/80 truncate">Cần chú ý gia hạn</span>
+        </div>
+      </button>
+
+      <!-- Expired -->
+      <button type="button" data-quick-filter="expired"
+        class="text-left group bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-rose-200/80 dark:border-rose-900/50 shadow-soft hover:border-rose-400 dark:hover:border-rose-700 transition">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-400">Đã hết hạn</span>
+          <span class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </span>
+        </div>
+        <div class="mt-2.5 flex items-baseline gap-2">
+          <span id="statExpired" class="text-2xl sm:text-3xl font-bold text-rose-600 dark:text-rose-400">0</span>
+          <span class="text-xs text-rose-700/80 dark:text-rose-300/80 truncate">Cần gia hạn ngay</span>
+        </div>
+      </button>
+
+      <!-- Estimated Renewal Cost -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-soft">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Chi phí gia hạn</span>
+          <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[11px] font-semibold">
+            <button id="btnCostMonthly" type="button" class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs transition">Tháng</button>
+            <button id="btnCostYearly" type="button" class="px-2 py-0.5 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition">Năm</button>
+          </div>
+        </div>
+        <div class="mt-2.5">
+          <div id="statCostMain" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white truncate">0 ₫</div>
+          <div class="mt-0.5 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span id="statCostSub" class="truncate">≈ $0 / tháng</span>
+            <button id="btnEditRate" type="button" title="Chỉnh tỷ giá USD/VND" class="underline decoration-dotted hover:text-indigo-600 dark:hover:text-indigo-400 shrink-0">
+              1 USD = <span id="rateLabel">25.400</span>₫
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls Toolbar -->
+    <section aria-label="Tìm kiếm và bộ lọc" class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-soft space-y-3">
+      <div class="flex flex-col lg:flex-row gap-3">
+        <!-- Search -->
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input id="inputSearch" type="text" placeholder="Tìm theo tên phần mềm, email đăng ký, ghi chú..."
+            class="w-full pl-10 pr-9 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition" />
+          <button id="btnClearSearch" type="button" aria-label="Xóa từ khóa tìm kiếm"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Dropdowns & View Toggle -->
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+          <select id="selectCategory" aria-label="Lọc theo danh mục"
+            class="flex-1 sm:flex-none px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+            <option value="all">Tất cả danh mục</option>
+            <option value="Thiết kế/CAD">Thiết kế/CAD</option>
+            <option value="Văn phòng">Văn phòng</option>
+            <option value="AI/Công cụ">AI/Công cụ</option>
+            <option value="Giải trí">Giải trí</option>
+            <option value="Bảo mật">Bảo mật</option>
+            <option value="Khác">Khác</option>
+          </select>
+
+          <select id="selectSort" aria-label="Sắp xếp"
+            class="flex-1 sm:flex-none px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+            <option value="expiry_asc">Sắp xếp: Sắp hết hạn nhất</option>
+            <option value="name_asc">Sắp xếp: Tên (A → Z)</option>
+            <option value="cost_desc">Sắp xếp: Chi phí cao nhất</option>
+            <option value="newest">Sắp xếp: Mới thêm gần đây</option>
+          </select>
+
+          <!-- View Switcher -->
+          <div class="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800 p-1 shrink-0" role="group" aria-label="Chế độ hiển thị">
+            <button id="btnViewCard" type="button" title="Dạng lưới thẻ (Card View)"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs transition">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+              </svg>
+              <span class="hidden sm:inline">Thẻ</span>
+            </button>
+            <button id="btnViewTable" type="button" title="Dạng bảng (Table View)"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18M3 6h18M3 18h18" />
+              </svg>
+              <span class="hidden sm:inline">Bảng</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Filter Pills -->
+      <div id="statusFilterBar" class="flex items-center gap-2 overflow-x-auto pb-0.5">
+        <button type="button" data-status="all" class="status-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition bg-indigo-600 text-white">Tất cả</button>
+        <button type="button" data-status="expiring" class="status-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">Sắp hết hạn</button>
+        <button type="button" data-status="expired" class="status-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">Đã hết hạn</button>
+        <button type="button" data-status="active" class="status-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">Còn hạn</button>
+        <button type="button" data-status="lifetime" class="status-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">Vĩnh viễn</button>
+      </div>
+    </section>
+
+    <!-- List Container -->
+    <section aria-label="Danh sách phần mềm">
+      <div id="listContainer"></div>
+    </section>
+  </main>
+
+  <!-- Modal: Add / Edit Software -->
+  <div id="modalForm" class="hidden fixed inset-0 z-50 overflow-y-auto modal-backdrop bg-slate-900/50 p-3 sm:p-6">
+    <div class="min-h-full flex items-center justify-center">
+      <div class="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-fade-up">
+        <!-- Modal Header -->
+        <div class="px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <h2 id="modalFormTitle" class="text-lg font-bold text-slate-900 dark:text-white">Thêm phần mềm bản quyền</h2>
+          <button id="btnCloseModalForm" type="button" aria-label="Đóng"
+            class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Form Body -->
+        <form id="softwareForm" class="p-5 sm:p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+          <input type="hidden" id="fieldId" />
+
+          <!-- Logo Preview & Picker -->
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 space-y-3">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+              <div id="logoPreviewBox" class="w-16 h-16 rounded-2xl shrink-0 overflow-hidden flex items-center justify-center shadow-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"></div>
+              <div class="flex-1 w-full space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <label for="fieldDomain" class="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Logo phần mềm</label>
+                  <span id="logoSourceBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Avatar mặc định</span>
+                </div>
+                <div class="flex gap-2">
+                  <input id="fieldDomain" type="text" placeholder="Nhập website/tên miền (VD: autodesk.com, notion.so)"
+                    class="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+                  <button id="btnGuessDomain" type="button" title="Tự đoán tên miền từ tên phần mềm"
+                    class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition whitespace-nowrap">
+                    Tự đoán
+                  </button>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                  <button id="btnUploadLogo" type="button"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    Tải ảnh từ máy (nén ≤128px)
+                  </button>
+                  <button id="btnResetLogo" type="button" class="hidden px-2.5 py-1.5 text-xs font-medium rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">
+                    Xóa ảnh tải lên
+                  </button>
+                  <input id="inputLogoFile" type="file" accept="image/*" class="hidden" />
+                  <span id="uploadSizeHint" class="text-[11px] text-slate-500 dark:text-slate-400"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Name & Category -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="fieldName" class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">
+                Tên phần mềm <span class="text-rose-500">*</span>
+              </label>
+              <input id="fieldName" type="text" required placeholder="VD: Autodesk AutoCAD, Notion..."
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+            </div>
+            <div>
+              <label for="fieldCategory" class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Nhóm / Danh mục</label>
+              <select id="fieldCategory"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                <option value="Thiết kế/CAD">Thiết kế/CAD</option>
+                <option value="Văn phòng">Văn phòng</option>
+                <option value="AI/Công cụ">AI/Công cụ</option>
+                <option value="Giải trí">Giải trí</option>
+                <option value="Bảo mật">Bảo mật</option>
+                <option value="Khác">Khác</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- License Type -->
+          <div>
+            <span class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Loại bản quyền</span>
+            <div class="grid grid-cols-2 gap-2.5">
+              <label class="cursor-pointer">
+                <input type="radio" name="licenseType" value="subscription" checked class="peer sr-only" />
+                <div class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 peer-checked:border-indigo-500 peer-checked:bg-indigo-50/70 dark:peer-checked:bg-indigo-950/50 peer-checked:text-indigo-700 dark:peer-checked:text-indigo-300 text-sm font-medium text-center transition">
+                  Theo thời hạn (Subscription)
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="licenseType" value="lifetime" class="peer sr-only" />
+                <div class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 peer-checked:border-indigo-500 peer-checked:bg-indigo-50/70 dark:peer-checked:bg-indigo-950/50 peer-checked:text-indigo-700 dark:peer-checked:text-indigo-300 text-sm font-medium text-center transition">
+                  Vĩnh viễn (Lifetime)
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Purchase Date & Subscription Duration / Expiry -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="fieldPurchaseDate" class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Ngày mua / Ngày bắt đầu</label>
+              <input id="fieldPurchaseDate" type="date" required
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+            </div>
+
+            <div id="expiryFieldWrapper">
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="fieldExpiryDate" class="text-sm font-medium text-slate-700 dark:text-slate-200">Ngày hết hạn</label>
+                <span id="liveExpiryHint" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400"></span>
+              </div>
+              <input id="fieldExpiryDate" type="date"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+            </div>
+          </div>
+
+          <!-- Duration Selector (hidden for Lifetime) -->
+          <div id="durationSection" class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Thời hạn sử dụng (tự tính ngày hết hạn)</span>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">Có thể chỉnh tay ô Ngày hết hạn ở trên</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5" id="durationPresets">
+              <button type="button" data-val="1" data-unit="months" class="preset-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition">1 tháng</button>
+              <button type="button" data-val="3" data-unit="months" class="preset-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition">3 tháng</button>
+              <button type="button" data-val="6" data-unit="months" class="preset-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition">6 tháng</button>
+              <button type="button" data-val="1" data-unit="years" class="preset-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition">1 năm</button>
+              <button type="button" data-val="2" data-unit="years" class="preset-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition">2 năm</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="fieldDurationVal" type="number" min="1" max="999" value="1"
+                class="w-24 px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+              <select id="fieldDurationUnit"
+                class="px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                <option value="days">Ngày</option>
+                <option value="months">Tháng</option>
+                <option value="years" selected>Năm</option>
+              </select>
+              <button id="btnApplyDuration" type="button"
+                class="px-3 py-2 text-xs font-semibold rounded-lg bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-600 transition">
+                Tính lại
+              </button>
+            </div>
+          </div>
+
+          <!-- Cost & Currency -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="sm:col-span-2">
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="fieldCost" class="text-sm font-medium text-slate-700 dark:text-slate-200">Chi phí</label>
+                <span id="liveAnnualCostHint" class="text-xs text-slate-500 dark:text-slate-400"></span>
+              </div>
+              <input id="fieldCost" type="number" min="0" step="any" placeholder="0"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+            </div>
+            <div>
+              <label for="fieldCurrency" class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Tiền tệ</label>
+              <select id="fieldCurrency"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                <option value="VND">VND (₫)</option>
+                <option value="USD">USD ($)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Account Email & Auto-Renew -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+            <div>
+              <label for="fieldAccount" class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Email / Tài khoản đăng ký</label>
+              <input id="fieldAccount" type="text" placeholder="VD: user@company.com"
+                class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+            </div>
+            <div id="autoRenewWrapper" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60">
+              <div>
+                <div class="text-sm font-medium text-slate-700 dark:text-slate-200">Tự động gia hạn</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Auto-renew qua thẻ/tài khoản</div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input id="fieldAutoRenew" type="checkbox" class="sr-only peer" />
+                <div class="w-10 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-indigo-500/40 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+              </label>
+            </div>
+          </div>
+
+          <!-- License Key / Notes with Show/Hide Toggle -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="fieldSecret" class="text-sm font-medium text-slate-700 dark:text-slate-200">Mã bản quyền / Ghi chú bảo mật</label>
+              <button id="btnToggleFormSecret" type="button"
+                class="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+                <span id="formSecretToggleText">Hiện nội dung</span>
+              </button>
+            </div>
+            <div class="relative">
+              <input id="fieldSecret" type="password" autocomplete="off" placeholder="Nhập License Key, Serial hoặc ghi chú..."
+                class="w-full px-3.5 py-2.5 pr-10 text-sm font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+            </div>
+          </div>
+
+          <!-- Form Footer -->
+          <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2.5">
+            <button id="btnCancelForm" type="button"
+              class="px-4 py-2.5 text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+              Hủy
+            </button>
+            <button type="submit"
+              class="px-5 py-2.5 text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+              Lưu phần mềm
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Generic Confirmation / Import / Exchange Rate -->
+  <div id="modalDialog" class="hidden fixed inset-0 z-50 overflow-y-auto modal-backdrop bg-slate-900/50 p-4">
+    <div class="min-h-full flex items-center justify-center">
+      <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4 animate-fade-up">
+        <div class="flex items-start gap-3">
+          <div id="dialogIcon" class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"></div>
+          <div class="flex-1 min-w-0">
+            <h3 id="dialogTitle" class="text-base font-bold text-slate-900 dark:text-white"></h3>
+            <p id="dialogMessage" class="mt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+          </div>
+        </div>
+        <div id="dialogCustomBody" class="hidden"></div>
+        <div id="dialogActions" class="flex items-center justify-end gap-2 pt-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. CONFIGURATION & CONSTANTS
+      ===================================================================== */
+      const STORAGE_KEYS = {
+        ITEMS: 'licensehub_items_v1',
+        SETTINGS: 'licensehub_settings_v1',
+        THEME: 'licensehub_theme_v1',
+      };
+
+      const CATEGORIES = [
+        'Thiết kế/CAD',
+        'Văn phòng',
+        'AI/Công cụ',
+        'Giải trí',
+        'Bảo mật',
+        'Khác',
+      ];
+
+      const KNOWN_DOMAINS = {
+        autocad: 'autodesk.com',
+        autodesk: 'autodesk.com',
+        revit: 'autodesk.com',
+        '3ds max': 'autodesk.com',
+        maya: 'autodesk.com',
+        adobe: 'adobe.com',
+        photoshop: 'adobe.com',
+        illustrator: 'adobe.com',
+        premiere: 'adobe.com',
+        lightroom: 'adobe.com',
+        figma: 'figma.com',
+        notion: 'notion.so',
+        chatgpt: 'openai.com',
+        openai: 'openai.com',
+        claude: 'anthropic.com',
+        anthropic: 'anthropic.com',
+        gemini: 'gemini.google.com',
+        cursor: 'cursor.com',
+        copilot: 'github.com',
+        github: 'github.com',
+        microsoft: 'microsoft.com',
+        office: 'microsoft.com',
+        '365': 'microsoft.com',
+        excel: 'microsoft.com',
+        affinity: 'affinity.serif.com',
+        sketchup: 'sketchup.com',
+        rhino: 'rhino3d.com',
+        jetbrains: 'jetbrains.com',
+        intellij: 'jetbrains.com',
+        webstorm: 'jetbrains.com',
+        pycharm: 'jetbrains.com',
+        '1password': '1password.com',
+        bitwarden: 'bitwarden.com',
+        nordvpn: 'nordvpn.com',
+        expressvpn: 'expressvpn.com',
+        kaspersky: 'kaspersky.com',
+        spotify: 'spotify.com',
+        netflix: 'netflix.com',
+        youtube: 'youtube.com',
+        canva: 'canva.com',
+        slack: 'slack.com',
+        zoom: 'zoom.us',
+        dropbox: 'dropbox.com',
+        google: 'google.com',
+        icloud: 'icloud.com',
+        apple: 'apple.com',
+        linear: 'linear.app',
+        jira: 'atlassian.com',
+        trello: 'trello.com',
+      };
+
+      const AVATAR_COLORS = [
+        'bg-indigo-600 text-white',
+        'bg-blue-600 text-white',
+        'bg-emerald-600 text-white',
+        'bg-amber-600 text-white',
+        'bg-rose-600 text-white',
+        'bg-violet-600 text-white',
+        'bg-cyan-600 text-white',
+        'bg-teal-600 text-white',
+      ];
+
+      /* =====================================================================
+         2. DATE, COST & LICENSE METRIC UTILITIES (DATA LAYER)
+      ===================================================================== */
+      const DateUtils = {
+        todayStr() {
+          const d = new Date();
+          return this.toISODate(d);
+        },
+
+        toISODate(date) {
+          const y = date.getFullYear();
+          const m = String(date.getMonth() + 1).padStart(2, '0');
+          const d = String(date.getDate()).padStart(2, '0');
+          return `${y}-${m}-${d}`;
+        },
+
+        parseLocal(dateStr) {
+          if (!dateStr || typeof dateStr !== 'string') return null;
+          const parts = dateStr.split('-').map(Number);
+          if (parts.length !== 3 || parts.some(isNaN)) return null;
+          return new Date(parts[0], parts[1] - 1, parts[2]);
+        },
+
+        offsetDaysFromToday(days) {
+          const d = new Date();
+          d.setHours(0, 0, 0, 0);
+          d.setDate(d.getDate() + days);
+          return this.toISODate(d);
+        },
+
+        diffDays(dateStrA, dateStrB) {
+          const a = this.parseLocal(dateStrA);
+          const b = this.parseLocal(dateStrB);
+          if (!a || !b) return 0;
+          const utcA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+          const utcB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+          return Math.round((utcA - utcB) / 86400000);
+        },
+
+        addDuration(dateStr, amount, unit) {
+          const base = this.parseLocal(dateStr) || new Date();
+          const val = Math.max(1, parseInt(amount, 10) || 1);
+          const result = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+
+          if (unit === 'days') {
+            result.setDate(result.getDate() + val);
+          } else if (unit === 'months') {
+            const targetMonth = result.getMonth() + val;
+            const day = result.getDate();
+            result.setDate(1);
+            result.setMonth(targetMonth);
+            const maxDay = new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate();
+            result.setDate(Math.min(day, maxDay));
+          } else if (unit === 'years') {
+            const targetYear = result.getFullYear() + val;
+            const month = result.getMonth();
+            const day = result.getDate();
+            result.setDate(1);
+            result.setFullYear(targetYear, month);
+            const maxDay = new Date(targetYear, month + 1, 0).getDate();
+            result.setDate(Math.min(day, maxDay));
+          }
+          return this.toISODate(result);
+        },
+
+        formatVN(dateStr) {
+          const d = this.parseLocal(dateStr);
+          if (!d) return '—';
+          const dd = String(d.getDate()).padStart(2, '0');
+          const mm = String(d.getMonth() + 1).padStart(2, '0');
+          return `${dd}/${mm}/${d.getFullYear()}`;
+        },
+      };
+
+      const CostUtils = {
+        toVND(amount, currency, usdRate) {
+          const num = parseFloat(amount) || 0;
+          return currency === 'USD' ? num * usdRate : num;
+        },
+
+        annualizedVND(item, usdRate) {
+          if (item.licenseType === 'lifetime') return 0;
+          const baseVND = this.toVND(item.cost, item.currency, usdRate);
+          if (baseVND <= 0) return 0;
+
+          // Use explicit duration if purchase & expiry align closely, else compute from day span
+          const spanDays = DateUtils.diffDays(item.expiryDate, item.purchaseDate);
+          if (item.durationValue && item.durationUnit && spanDays > 0) {
+            const approxDays =
+              item.durationUnit === 'years'
+                ? item.durationValue * 365
+                : item.durationUnit === 'months'
+                ? item.durationValue * 30.4375
+                : item.durationValue;
+            if (Math.abs(spanDays - approxDays) <= 5) {
+              if (item.durationUnit === 'years') return baseVND / item.durationValue;
+              if (item.durationUnit === 'months') return (baseVND * 12) / item.durationValue;
+              return (baseVND * 365) / item.durationValue;
+            }
+          }
+          if (spanDays > 0) {
+            return (baseVND * 365) / spanDays;
+          }
+          return baseVND;
+        },
+
+        formatMoney(amount, currency) {
+          const num = parseFloat(amount) || 0;
+          if (currency === 'USD') {
+            return '$' + num.toLocaleString('en-US', { minimumFractionDigits: num % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
+          }
+          return Math.round(num).toLocaleString('vi-VN') + ' ₫';
+        },
+      };
+
+      function computeMetrics(item) {
+        if (item.licenseType === 'lifetime') {
+          return {
+            status: 'lifetime',
+            severity: 'lifetime',
+            daysRemaining: Infinity,
+            progressPct: 0,
+            countdownLabel: 'Vĩnh viễn',
+            sortKey: 999999,
+          };
+        }
+
+        const today = DateUtils.todayStr();
+        const daysRemaining = DateUtils.diffDays(item.expiryDate, today);
+        const totalDays = Math.max(1, DateUtils.diffDays(item.expiryDate, item.purchaseDate));
+        const elapsedDays = DateUtils.diffDays(today, item.purchaseDate);
+        const progressPct = Math.min(100, Math.max(0, Math.round((elapsedDays / totalDays) * 100)));
+
+        let status = 'active';
+        let severity = 'safe'; // safe (green), warning (amber), danger (red)
+        let countdownLabel = `Còn ${daysRemaining} ngày`;
+
+        if (daysRemaining < 0) {
+          status = 'expired';
+          severity = 'danger';
+          countdownLabel = `Hết hạn ${Math.abs(daysRemaining)} ngày trước`;
+        } else if (daysRemaining === 0) {
+          status = 'expiring';
+          severity = 'danger';
+          countdownLabel = 'Hết hạn hôm nay';
+        } else if (daysRemaining <= 7) {
+          status = 'expiring';
+          severity = 'danger';
+          countdownLabel = `Còn ${daysRemaining} ngày`;
+        } else if (daysRemaining <= 30) {
+          status = 'expiring';
+          severity = 'warning';
+          countdownLabel = `Còn ${daysRemaining} ngày`;
+        }
+
+        return {
+          status,
+          severity,
+          daysRemaining,
+          progressPct,
+          countdownLabel,
+          sortKey: daysRemaining,
+        };
+      }
+
+      /* =====================================================================
+         3. LOGO & IMAGE COMPRESSION UTILITIES
+      ===================================================================== */
+      const LogoUtils = {
+        cleanDomain(input) {
+          if (!input) return '';
+          let s = input.trim().toLowerCase();
+          s = s.replace(/^https?:\/\//, '').replace(/^www\./, '');
+          s = s.split('/')[0].split('?')[0].split('#')[0];
+          return s;
+        },
+
+        guessDomainFromName(name) {
+          if (!name) return '';
+          const lower = name.toLowerCase().trim();
+          for (const key of Object.keys(KNOWN_DOMAINS)) {
+            if (lower.includes(key)) {
+              return KNOWN_DOMAINS[key];
+            }
+          }
+          const firstWord = lower
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9\s]/g, '')
+            .trim()
+            .split(/\s+/)[0];
+          return firstWord ? `${firstWord}.com` : '';
+        },
+
+        faviconUrl(domain) {
+          const clean = this.cleanDomain(domain);
+          if (!clean || !clean.includes('.')) return '';
+          return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(clean)}&sz=128`;
+        },
+
+        getInitials(name) {
+          const cleaned = (name || 'SW').trim();
+          const words = cleaned.split(/\s+/).filter(Boolean);
+          if (words.length >= 2) {
+            return (words[0][0] + words[1][0]).toUpperCase();
+          }
+          return cleaned.slice(0, 2).toUpperCase();
+        },
+
+        getAvatarColor(name) {
+          let hash = 0;
+          const str = name || 'Software';
+          for (let i = 0; i < str.length; i++) {
+            hash = str.charCodeAt(i) + ((hash << 5) - hash);
+          }
+          return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+        },
+
+        resizeImageFile(file, maxSize = 128) {
+          return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = () => reject(new Error('Không thể đọc file ảnh'));
+            reader.onload = (e) => {
+              const img = new Image();
+              img.onerror = () => reject(new Error('Định dạng ảnh không hợp lệ'));
+              img.onload = () => {
+                let w = img.width;
+                let h = img.height;
+                if (w > maxSize || h > maxSize) {
+                  if (w >= h) {
+                    h = Math.max(1, Math.round((h * maxSize) / w));
+                    w = maxSize;
+                  } else {
+                    w = Math.max(1, Math.round((w * maxSize) / h));
+                    h = maxSize;
+                  }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+
+                let dataUrl = canvas.toDataURL('image/webp', 0.82);
+                if (!dataUrl.startsWith('data:image/webp')) {
+                  dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+                }
+                resolve({ dataUrl, width: w, height: h, bytes: Math.round((dataUrl.length * 3) / 4) });
+              };
+              img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+          });
+        },
+
+        renderAvatarHTML(item, sizeClass = 'w-11 h-11 text-sm') {
+          const initials = escapeHtml(this.getInitials(item.name));
+          const colorCls = this.getAvatarColor(item.name);
+          const imgSrc = item.logoDataUrl || (item.domain ? this.faviconUrl(item.domain) : '');
+
+          if (imgSrc) {
+            return `
+              <div class="${sizeClass} relative rounded-xl overflow-hidden shrink-0 border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-800 flex items-center justify-center">
+                <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.name)}" class="w-full h-full object-contain p-1 js-logo-img" loading="lazy" />
+                <div class="hidden absolute inset-0 ${colorCls} font-bold items-center justify-center js-logo-fallback">${initials}</div>
+              </div>
+            `;
+          }
+          return `
+            <div class="${sizeClass} rounded-xl shrink-0 ${colorCls} font-bold flex items-center justify-center shadow-xs">
+              ${initials}
+            </div>
+          `;
+        },
+      };
+
+      /* =====================================================================
+         4. ICS CALENDAR REMINDER GENERATOR
+      ===================================================================== */
+      const IcsUtils = {
+        escapeIcs(str) {
+          return (str || '')
+            .replace(/\\/g, '\\\\')
+            .replace(/\n/g, '\\n')
+            .replace(/,/g, '\\,')
+            .replace(/;/g, '\\;');
+        },
+
+        formatDateCompact(dateStr) {
+          return dateStr.replace(/-/g, '');
+        },
+
+        generate(item) {
+          if (item.licenseType === 'lifetime' || !item.expiryDate) return null;
+          const startCompact = this.formatDateCompact(item.expiryDate);
+          const nextDayStr = DateUtils.addDuration(item.expiryDate, 1, 'days');
+          const endCompact = this.formatDateCompact(nextDayStr);
+          const nowStamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+          const uid = `licensehub-${item.id}-${startCompact}@licensehub.local`;
+
+          const descParts = [
+            `Phần mềm: ${item.name}`,
+            `Danh mục: ${item.category}`,
+            `Ngày hết hạn: ${DateUtils.formatVN(item.expiryDate)}`,
+            `Chi phí: ${CostUtils.formatMoney(item.cost, item.currency)}`,
+            item.account ? `Tài khoản: ${item.account}` : '',
+            `Tự động gia hạn: ${item.autoRenew ? 'Đang bật' : 'Đang tắt'}`,
+          ].filter(Boolean);
+
+          const lines = [
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'PRODID:-//LicenseHub//Software License Manager//VI',
+            'CALSCALE:GREGORIAN',
+            'METHOD:PUBLISH',
+            'BEGIN:VEVENT',
+            `UID:${uid}`,
+            `DTSTAMP:${nowStamp}`,
+            `DTSTART;VALUE=DATE:${startCompact}`,
+            `DTEND;VALUE=DATE:${endCompact}`,
+            `SUMMARY:${this.escapeIcs('Hết hạn bản quyền: ' + item.name)}`,
+            `DESCRIPTION:${this.escapeIcs(descParts.join('\n'))}`,
+            'BEGIN:VALARM',
+            'ACTION:DISPLAY',
+            `DESCRIPTION:${this.escapeIcs('Còn 7 ngày nữa hết hạn bản quyền ' + item.name)}`,
+            'TRIGGER:-P7D',
+            'END:VALARM',
+            'BEGIN:VALARM',
+            'ACTION:DISPLAY',
+            `DESCRIPTION:${this.escapeIcs('Ngày mai hết hạn bản quyền ' + item.name)}`,
+            'TRIGGER:-P1D',
+            'END:VALARM',
+            'END:VEVENT',
+            'END:VCALENDAR',
+          ];
+          return lines.join('\r\n');
+        },
+
+        download(item) {
+          const content = this.generate(item);
+          if (!content) return false;
+          const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const slug = (item.name || 'license')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '');
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `nhac-gia-han-${slug || 'phan-mem'}.ics`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          return true;
+        },
+      };
+
+      /* =====================================================================
+         5. DATA STORE (localStorage + SAMPLE DATA + EXPORT/IMPORT)
+      ===================================================================== */
+      function createSampleItems() {
+        const now = Date.now();
+        return [
+          {
+            id: 'sample-1',
+            name: 'Adobe Creative Cloud',
+            category: 'Thiết kế/CAD',
+            domain: 'adobe.com',
+            logoDataUrl: '',
+            licenseType: 'subscription',
+            purchaseDate: DateUtils.offsetDaysFromToday(-34),
+            durationValue: 1,
+            durationUnit: 'months',
+            expiryDate: DateUtils.offsetDaysFromToday(-4),
+            cost: 59.99,
+            currency: 'USD',
+            account: 'design@studio-vn.com',
+            autoRenew: false,
+            secretNote: 'Gói All Apps — Cần gia hạn trước dự án mới',
+            isSample: true,
+            createdAt: now - 5000,
+          },
+          {
+            id: 'sample-2',
+            name: 'ChatGPT Plus',
+            category: 'AI/Công cụ',
+            domain: 'openai.com',
+            logoDataUrl: '',
+            licenseType: 'subscription',
+            purchaseDate: DateUtils.offsetDaysFromToday(-25),
+            durationValue: 1,
+            durationUnit: 'months',
+            expiryDate: DateUtils.offsetDaysFromToday(5),
+            cost: 20,
+            currency: 'USD',
+            account: 'minh.dev@gmail.com',
+            autoRenew: true,
+            secretNote: 'Thẻ Visa đuôi 4821 — Thanh toán định kỳ hàng tháng',
+            isSample: true,
+            createdAt: now - 4000,
+          },
+          {
+            id: 'sample-3',
+            name: 'Autodesk AutoCAD',
+            category: 'Thiết kế/CAD',
+            domain: 'autodesk.com',
+            logoDataUrl: '',
+            licenseType: 'subscription',
+            purchaseDate: DateUtils.offsetDaysFromToday(-347),
+            durationValue: 1,
+            durationUnit: 'years',
+            expiryDate: DateUtils.offsetDaysFromToday(18),
+            cost: 48500000,
+            currency: 'VND',
+            account: 'cad-team@company.vn',
+            autoRenew: false,
+            secretNote: 'SN: 900-48291044 — Gói Commercial 1 năm',
+            isSample: true,
+            createdAt: now - 3000,
+          },
+          {
+            id: 'sample-4',
+            name: 'Microsoft 365 Family',
+            category: 'Văn phòng',
+            domain: 'microsoft.com',
+            logoDataUrl: '',
+            licenseType: 'subscription',
+            purchaseDate: DateUtils.offsetDaysFromToday(-150),
+            durationValue: 1,
+            durationUnit: 'years',
+            expiryDate: DateUtils.offsetDaysFromToday(215),
+            cost: 1699000,
+            currency: 'VND',
+            account: 'family.hub@outlook.com',
+            autoRenew: true,
+            secretNote: 'KEY-M365-8829-X91K — Dùng chung 5 thiết bị',
+            isSample: true,
+            createdAt: now - 2000,
+          },
+          {
+            id: 'sample-5',
+            name: 'Affinity Designer 2',
+            category: 'Thiết kế/CAD',
+            domain: 'affinity.serif.com',
+            logoDataUrl: '',
+            licenseType: 'lifetime',
+            purchaseDate: DateUtils.offsetDaysFromToday(-140),
+            durationValue: 0,
+            durationUnit: 'years',
+            expiryDate: '',
+            cost: 1750000,
+            currency: 'VND',
+            account: 'design@studio-vn.com',
+            autoRenew: false,
+            secretNote: 'AFF2-PERM-7741-Z09A — Bản quyền trọn đời Universal',
+            isSample: true,
+            createdAt: now - 1000,
+          },
+        ];
+      }
+
+      const LicenseStore = {
+        items: [],
+        settings: {
+          usdToVnd: 25400,
+          costPeriod: 'monthly', // 'monthly' | 'yearly'
+          viewMode: 'card', // 'card' | 'table'
+        },
+
+        load() {
+          try {
+            const rawSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+            if (rawSettings) {
+              const parsed = JSON.parse(rawSettings);
+              this.settings = { ...this.settings, ...parsed };
+            }
+          } catch (_) {}
+
+          try {
+            const rawItems = localStorage.getItem(STORAGE_KEYS.ITEMS);
+            if (rawItems !== null) {
+              const parsed = JSON.parse(rawItems);
+              if (Array.isArray(parsed)) {
+                this.items = parsed;
+                return;
+              }
+            }
+          } catch (_) {}
+
+          // First-time visit: seed sample data
+          this.items = createSampleItems();
+          this.saveItems();
+        },
+
+        saveItems() {
+          try {
+            localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(this.items));
+            return true;
+          } catch (err) {
+            showToast('Bộ nhớ trình duyệt đã đầy. Hãy sao lưu JSON hoặc giảm ảnh tải lên.', 'error');
+            return false;
+          }
+        },
+
+        saveSettings() {
+          try {
+            localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(this.settings));
+          } catch (_) {}
+        },
+
+        add(item) {
+          const newItem = {
+            ...item,
+            id: 'lic_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            isSample: false,
+            createdAt: Date.now(),
+          };
+          this.items.push(newItem);
+          this.saveItems();
+          return newItem;
+        },
+
+        update(id, patch) {
+          const idx = this.items.findIndex((x) => x.id === id);
+          if (idx === -1) return null;
+          this.items[idx] = { ...this.items[idx], ...patch, isSample: false };
+          this.saveItems();
+          return this.items[idx];
+        },
+
+        remove(id) {
+          this.items = this.items.filter((x) => x.id !== id);
+          this.saveItems();
+        },
+
+        quickRenew(id, amount, unit) {
+          const item = this.items.find((x) => x.id === id);
+          if (!item || item.licenseType === 'lifetime') return null;
+          const baseDate = item.expiryDate || DateUtils.todayStr();
+          item.expiryDate = DateUtils.addDuration(baseDate, amount, unit);
+          this.saveItems();
+          return item;
+        },
+
+        clearSamples() {
+          const before = this.items.length;
+          this.items = this.items.filter((x) => !x.isSample);
+          this.saveItems();
+          return before - this.items.length;
+        },
+
+        exportPayload() {
+          return JSON.stringify(
+            {
+              app: 'LicenseHub',
+              version: 1,
+              exportedAt: new Date().toISOString(),
+              settings: { usdToVnd: this.settings.usdToVnd },
+              items: this.items,
+            },
+            null,
+            2
+          );
+        },
+
+        validateImport(jsonStr) {
+          const parsed = JSON.parse(jsonStr);
+          const list = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.items) ? parsed.items : null;
+          if (!list) throw new Error('Cấu trúc file JSON không hợp lệ.');
+          const sanitized = list
+            .filter((x) => x && typeof x.name === 'string' && x.name.trim())
+            .map((x) => ({
+              id: x.id || 'lic_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+              name: String(x.name).trim(),
+              category: CATEGORIES.includes(x.category) ? x.category : 'Khác',
+              domain: typeof x.domain === 'string' ? x.domain : '',
+              logoDataUrl: typeof x.logoDataUrl === 'string' && x.logoDataUrl.startsWith('data:image/') ? x.logoDataUrl : '',
+              licenseType: x.licenseType === 'lifetime' ? 'lifetime' : 'subscription',
+              purchaseDate: x.purchaseDate || DateUtils.todayStr(),
+              durationValue: Number(x.durationValue) || 1,
+              durationUnit: ['days', 'months', 'years'].includes(x.durationUnit) ? x.durationUnit : 'years',
+              expiryDate: x.licenseType === 'lifetime' ? '' : x.expiryDate || DateUtils.addDuration(DateUtils.todayStr(), 1, 'years'),
+              cost: Math.max(0, Number(x.cost) || 0),
+              currency: x.currency === 'USD' ? 'USD' : 'VND',
+              account: typeof x.account === 'string' ? x.account : '',
+              autoRenew: Boolean(x.autoRenew),
+              secretNote: typeof x.secretNote === 'string' ? x.secretNote : '',
+              isSample: Boolean(x.isSample),
+              createdAt: Number(x.createdAt) || Date.now(),
+            }));
+          return {
+            items: sanitized,
+            usdToVnd: parsed && parsed.settings && Number(parsed.settings.usdToVnd) > 0 ? Number(parsed.settings.usdToVnd) : null,
+          };
+        },
+      };
+
+      /* =====================================================================
+         6. UI STATE & HELPERS
+      ===================================================================== */
+      const UIState = {
+        search: '',
+        statusFilter: 'all',
+        categoryFilter: 'all',
+        sortBy: 'expiry_asc',
+        revealedSecrets: new Set(),
+        formLogoDataUrl: '',
+      };
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const colors = {
+          success: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700',
+          error: 'bg-rose-600 text-white border-rose-500',
+          info: 'bg-indigo-600 text-white border-indigo-500',
+        };
+        toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-medium shadow-lg border animate-fade-up ${colors[type] || colors.success}`;
+        toast.innerHTML = `<span class="flex-1">${escapeHtml(message)}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(6px)';
+          toast.style.transition = 'all 0.2s ease';
+          setTimeout(() => toast.remove(), 220);
+        }, 3000);
+      }
+
+      function copyToClipboard(text) {
+        if (!text) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast('Đã sao chép vào bộ nhớ tạm', 'info'),
+            () => fallbackCopy(text)
+          );
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Đã sao chép vào bộ nhớ tạm', 'info');
+        } catch (_) {
+          showToast('Không thể sao chép tự động', 'error');
+        }
+        document.body.removeChild(ta);
+      }
+
+      /* =====================================================================
+         7. THEME MANAGER
+      ===================================================================== */
+      function initTheme() {
+        let saved = null;
+        try {
+          saved = localStorage.getItem(STORAGE_KEYS.THEME);
+        } catch (_) {}
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const isDark = saved ? saved === 'dark' : prefersDark;
+        applyTheme(isDark);
+      }
+
+      function applyTheme(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        document.getElementById('iconSun').classList.toggle('hidden', !isDark);
+        document.getElementById('iconMoon').classList.toggle('hidden', isDark);
+        try {
+          localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+        } catch (_) {}
+      }
+
+      /* =====================================================================
+         8. RENDERING LAYER (DASHBOARD, CARD VIEW, TABLE VIEW)
+      ===================================================================== */
+      function getSeverityStyles(severity) {
+        if (severity === 'danger') {
+          return {
+            badge: 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200 dark:border-rose-900',
+            bar: 'bg-rose-500',
+            border: 'border-rose-200/80 dark:border-rose-900/60',
+          };
+        }
+        if (severity === 'warning') {
+          return {
+            badge: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-200 dark:border-amber-900',
+            bar: 'bg-amber-500',
+            border: 'border-amber-200/80 dark:border-amber-900/60',
+          };
+        }
+        if (severity === 'lifetime') {
+          return {
+            badge: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-900',
+            bar: 'bg-indigo-500',
+            border: 'border-slate-200/80 dark:border-slate-800',
+          };
+        }
+        return {
+          badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900',
+          bar: 'bg-emerald-500',
+          border: 'border-slate-200/80 dark:border-slate-800',
+        };
+      }
+
+      function renderDashboard() {
+        const items = LicenseStore.items;
+        const rate = LicenseStore.settings.usdToVnd;
+        let expiring = 0;
+        let critical = 0;
+        let expired = 0;
+        let lifetime = 0;
+        let totalAnnualVND = 0;
+
+        for (const item of items) {
+          const m = computeMetrics(item);
+          if (m.status === 'lifetime') lifetime++;
+          else if (m.status === 'expired') expired++;
+          else if (m.status === 'expiring') {
+            expiring++;
+            if (m.daysRemaining <= 7) critical++;
+          }
+          totalAnnualVND += CostUtils.annualizedVND(item, rate);
+        }
+
+        const subCount = items.length - lifetime;
+        document.getElementById('statTotal').textContent = items.length;
+        document.getElementById('statBreakdown').textContent = `${subCount} định kỳ · ${lifetime} vĩnh viễn`;
+        document.getElementById('statExpiring').textContent = expiring;
+        document.getElementById('statCriticalNote').textContent =
+          critical > 0 ? `${critical} mục ≤ 7 ngày (khẩn cấp)` : 'Trong vòng 30 ngày tới';
+        document.getElementById('statExpired').textContent = expired;
+
+        // Cost display
+        const isMonthly = LicenseStore.settings.costPeriod === 'monthly';
+        const displayVND = isMonthly ? totalAnnualVND / 12 : totalAnnualVND;
+        const displayUSD = displayVND / rate;
+        const unitLabel = isMonthly ? '/ tháng' : '/ năm';
+
+        document.getElementById('statCostMain').textContent = CostUtils.formatMoney(displayVND, 'VND');
+        document.getElementById('statCostSub').textContent = `≈ ${CostUtils.formatMoney(displayUSD, 'USD')} ${unitLabel}`;
+        document.getElementById('rateLabel').textContent = rate.toLocaleString('vi-VN');
+
+        const btnM = document.getElementById('btnCostMonthly');
+        const btnY = document.getElementById('btnCostYearly');
+        const activeCls = 'px-2 py-0.5 rounded-md bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs transition';
+        const idleCls = 'px-2 py-0.5 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition';
+        btnM.className = isMonthly ? activeCls : idleCls;
+        btnY.className = !isMonthly ? activeCls : idleCls;
+
+        // Sample banner
+        const sampleCount = items.filter((x) => x.isSample).length;
+        const banner = document.getElementById('sampleBanner');
+        if (sampleCount > 0) {
+          document.getElementById('sampleCountText').textContent = sampleCount;
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      function getFilteredAndSortedItems() {
+        const q = UIState.search.trim().toLowerCase();
+        const rate = LicenseStore.settings.usdToVnd;
+
+        const enriched = LicenseStore.items.map((item) => ({
+          item,
+          metrics: computeMetrics(item),
+          annualVND: CostUtils.annualizedVND(item, rate),
+        }));
+
+        const filtered = enriched.filter(({ item, metrics }) => {
+          if (UIState.statusFilter !== 'all' && metrics.status !== UIState.statusFilter) {
+            return false;
+          }
+          if (UIState.categoryFilter !== 'all' && item.category !== UIState.categoryFilter) {
+            return false;
+          }
+          if (q) {
+            const hay = `${item.name} ${item.account || ''} ${item.secretNote || ''} ${item.category} ${item.domain || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          if (UIState.sortBy === 'name_asc') {
+            return a.item.name.localeCompare(b.item.name, 'vi');
+          }
+          if (UIState.sortBy === 'cost_desc') {
+            const ca = a.item.licenseType === 'lifetime' ? CostUtils.toVND(a.item.cost, a.item.currency, rate) : a.annualVND;
+            const cb = b.item.licenseType === 'lifetime' ? CostUtils.toVND(b.item.cost, b.item.currency, rate) : b.annualVND;
+            return cb - ca;
+          }
+          if (UIState.sortBy === 'newest') {
+            return (b.item.createdAt || 0) - (a.item.createdAt || 0);
+          }
+          // Default: soonest expiring first (expired & critical at very top, lifetime at bottom)
+          if (a.metrics.sortKey !== b.metrics.sortKey) {
+            return a.metrics.sortKey - b.metrics.sortKey;
+          }
+          return a.item.name.localeCompare(b.item.name, 'vi');
+        });
+
+        return filtered;
+      }
+
+      function renderEmptyState() {
+        const hasAny = LicenseStore.items.length > 0;
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+              </svg>
+            </div>
+            <h3 class="text-base font-semibold text-slate-800 dark:text-slate-100">
+              ${hasAny ? 'Không tìm thấy phần mềm phù hợp' : 'Chưa có phần mềm nào được lưu'}
+            </h3>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+              ${hasAny ? 'Thử thay đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc trạng thái / danh mục.' : 'Nhấn "Thêm mới" để bắt đầu theo dõi thời hạn bản quyền phần mềm của bạn.'}
+            </p>
+            ${
+              hasAny
+                ? `<button type="button" data-action="reset-filters" class="mt-4 px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Đặt lại bộ lọc</button>`
+                : `<button type="button" data-action="open-add" class="mt-4 px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition">+ Thêm phần mềm đầu tiên</button>`
+            }
+          </div>
+        `;
+      }
+
+      function renderCardView(entries) {
+        const cards = entries
+          .map(({ item, metrics }) => {
+            const st = getSeverityStyles(metrics.severity);
+            const isRevealed = UIState.revealedSecrets.has(item.id);
+            const isLifetime = item.licenseType === 'lifetime';
+            const costText = item.cost > 0 ? CostUtils.formatMoney(item.cost, item.currency) : 'Miễn phí / Không rõ';
+
+            return `
+              <article class="bg-white dark:bg-slate-900 rounded-2xl border ${st.border} shadow-soft p-5 flex flex-col justify-between gap-4 hover:shadow-md transition">
+                <div class="space-y-4">
+                  <!-- Top Row -->
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      ${LogoUtils.renderAvatarHTML(item, 'w-11 h-11 text-sm')}
+                      <div class="min-w-0">
+                        <h3 class="font-bold text-slate-900 dark:text-white truncate" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</h3>
+                        <div class="flex items-center flex-wrap gap-1.5 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                          <span>${escapeHtml(item.category)}</span>
+                          ${item.isSample ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">Mẫu</span>' : ''}
+                          ${item.autoRenew && !isLifetime ? '<span class="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">· Tự gia hạn</span>' : ''}
+                        </div>
+                      </div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 ${st.badge}">
+                      ${escapeHtml(metrics.countdownLabel)}
+                    </span>
+                  </div>
+
+                  <!-- Progress & Dates -->
+                  ${
+                    isLifetime
+                      ? `<div class="rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 px-3.5 py-2.5 flex items-center justify-between text-xs">
+                          <span class="text-indigo-700 dark:text-indigo-300 font-medium">Bản quyền trọn đời (Lifetime)</span>
+                          <span class="text-slate-500 dark:text-slate-400">Mua: ${DateUtils.formatVN(item.purchaseDate)}</span>
+                        </div>`
+                      : `<div class="space-y-1.5">
+                          <div class="flex items-center justify-between text-xs">
+                            <span class="text-slate-500 dark:text-slate-400">Hết hạn: <strong class="text-slate-800 dark:text-slate-200">${DateUtils.formatVN(item.expiryDate)}</strong></span>
+                            <span class="font-semibold text-slate-600 dark:text-slate-300">Đã dùng ${metrics.progressPct}%</span>
+                          </div>
+                          <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                            <div class="h-full rounded-full ${st.bar} transition-all duration-300" style="width: ${metrics.progressPct}%"></div>
+                          </div>
+                        </div>`
+                  }
+
+                  <!-- Meta Details -->
+                  <div class="space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-slate-400 dark:text-slate-500">Chi phí</span>
+                      <span class="font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(costText)}</span>
+                    </div>
+                    ${
+                      item.account
+                        ? `<div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-400 dark:text-slate-500 shrink-0">Tài khoản</span>
+                            <span class="truncate font-medium">${escapeHtml(item.account)}</span>
+                          </div>`
+                        : ''
+                    }
+                    ${
+                      item.secretNote
+                        ? `<div class="pt-1">
+                            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+                              <span class="font-mono text-[11px] truncate ${isRevealed ? 'text-slate-700 dark:text-slate-200' : 'text-slate-400 tracking-widest'}">
+                                ${isRevealed ? escapeHtml(item.secretNote) : '••••••••••••'}
+                              </span>
+                              <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" data-action="toggle-secret" data-id="${escapeHtml(item.id)}" title="${isRevealed ? 'Ẩn mã/ghi chú' : 'Hiện mã/ghi chú'}"
+                                  class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition">
+                                  ${
+                                    isRevealed
+                                      ? '<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>'
+                                      : '<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>'
+                                  }
+                                </button>
+                                <button type="button" data-action="copy-secret" data-id="${escapeHtml(item.id)}" title="Sao chép"
+                                  class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition">
+                                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                                </button>
+                              </div>
+                            </div>
+                          </div>`
+                        : ''
+                    }
+                  </div>
+                </div>
+
+                <!-- Footer Quick Actions -->
+                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+                  <div class="flex items-center gap-1.5">
+                    ${
+                      !isLifetime
+                        ? `<button type="button" data-action="renew-1m" data-id="${escapeHtml(item.id)}" title="Gia hạn nhanh thêm 1 tháng"
+                            class="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition">
+                            +1 tháng
+                          </button>
+                          <button type="button" data-action="renew-1y" data-id="${escapeHtml(item.id)}" title="Gia hạn nhanh thêm 1 năm"
+                            class="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition">
+                            +1 năm
+                          </button>
+                          <button type="button" data-action="ics" data-id="${escapeHtml(item.id)}" title="Tải lịch nhắc .ics (trước 7 ngày & 1 ngày)"
+                            class="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            .ics
+                          </button>`
+                        : `<span class="text-[11px] text-slate-400 dark:text-slate-500">Không cần gia hạn</span>`
+                    }
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}" title="Chỉnh sửa"
+                      class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition">
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </button>
+                    <button type="button" data-action="delete" data-id="${escapeHtml(item.id)}" title="Xóa phần mềm"
+                      class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+
+        return `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">${cards}</div>`;
+      }
+
+      function renderTableView(entries) {
+        const rows = entries
+          .map(({ item, metrics }) => {
+            const st = getSeverityStyles(metrics.severity);
+            const isLifetime = item.licenseType === 'lifetime';
+            const isRevealed = UIState.revealedSecrets.has(item.id);
+            const costText = item.cost > 0 ? CostUtils.formatMoney(item.cost, item.currency) : '—';
+
+            return `
+              <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+                <td class="px-4 py-3.5">
+                  <div class="flex items-center gap-3 min-w-[180px]">
+                    ${LogoUtils.renderAvatarHTML(item, 'w-9 h-9 text-xs')}
+                    <div class="min-w-0">
+                      <div class="font-semibold text-sm text-slate-900 dark:text-white truncate flex items-center gap-1.5">
+                        <span>${escapeHtml(item.name)}</span>
+                        ${item.isSample ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">Mẫu</span>' : ''}
+                      </div>
+                      <div class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(item.category)}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-4 py-3.5 text-xs">
+                  <div class="text-slate-700 dark:text-slate-200 font-medium truncate max-w-[180px]">${escapeHtml(item.account || '—')}</div>
+                  ${
+                    item.secretNote
+                      ? `<div class="mt-1 flex items-center gap-1.5">
+                          <span class="font-mono text-[11px] truncate max-w-[150px] ${isRevealed ? 'text-slate-600 dark:text-slate-300' : 'text-slate-400'}">
+                            ${isRevealed ? escapeHtml(item.secretNote) : '••••••••'}
+                          </span>
+                          <button type="button" data-action="toggle-secret" data-id="${escapeHtml(item.id)}" class="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline shrink-0">
+                            ${isRevealed ? 'Ẩn' : 'Hiện'}
+                          </button>
+                        </div>`
+                      : ''
+                  }
+                </td>
+                <td class="px-4 py-3.5 whitespace-nowrap">
+                  <div class="text-sm font-semibold text-slate-900 dark:text-white">${escapeHtml(costText)}</div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                    ${isLifetime ? 'Vĩnh viễn' : item.autoRenew ? 'Tự động gia hạn' : 'Gia hạn thủ công'}
+                  </div>
+                </td>
+                <td class="px-4 py-3.5 min-w-[200px]">
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="text-xs font-medium text-slate-700 dark:text-slate-200">${isLifetime ? 'Không giới hạn' : DateUtils.formatVN(item.expiryDate)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${st.badge}">${escapeHtml(metrics.countdownLabel)}</span>
+                  </div>
+                  ${
+                    !isLifetime
+                      ? `<div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                          <div class="h-full rounded-full ${st.bar}" style="width: ${metrics.progressPct}%"></div>
+                        </div>`
+                      : ''
+                  }
+                </td>
+                <td class="px-4 py-3.5 whitespace-nowrap text-right">
+                  <div class="inline-flex items-center gap-1">
+                    ${
+                      !isLifetime
+                        ? `<button type="button" data-action="renew-1m" data-id="${escapeHtml(item.id)}" title="Gia hạn +1 tháng"
+                            class="px-2 py-1 text-[11px] font-semibold rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition">+1T</button>
+                          <button type="button" data-action="renew-1y" data-id="${escapeHtml(item.id)}" title="Gia hạn +1 năm"
+                            class="px-2 py-1 text-[11px] font-semibold rounded-md bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 transition">+1N</button>
+                          <button type="button" data-action="ics" data-id="${escapeHtml(item.id)}" title="Tạo lịch nhắc .ics"
+                            class="px-2 py-1 text-[11px] font-semibold rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">.ics</button>`
+                        : ''
+                    }
+                    <button type="button" data-action="edit" data-id="${escapeHtml(item.id)}" title="Sửa"
+                      class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition">
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </button>
+                    <button type="button" data-action="delete" data-id="${escapeHtml(item.id)}" title="Xóa"
+                      class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-soft overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <th class="px-4 py-3">Phần mềm</th>
+                    <th class="px-4 py-3">Tài khoản & Ghi chú</th>
+                    <th class="px-4 py-3">Chi phí</th>
+                    <th class="px-4 py-3">Hết hạn & Tiến trình</th>
+                    <th class="px-4 py-3 text-right">Hành động</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  ${rows}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      function attachImageFallbacks(container) {
+        container.querySelectorAll('.js-logo-img').forEach((img) => {
+          const fallback = img.nextElementSibling;
+          const showFallback = () => {
+            img.classList.add('hidden');
+            if (fallback) {
+              fallback.classList.remove('hidden');
+              fallback.classList.add('flex');
+            }
+          };
+          img.addEventListener('error', showFallback);
+          if (img.complete && img.naturalWidth === 0) {
+            showFallback();
+          }
+        });
+      }
+
+      function renderAll() {
+        renderDashboard();
+        updateFilterPillsUI();
+        updateViewToggleUI();
+
+        const entries = getFilteredAndSortedItems();
+        const container = document.getElementById('listContainer');
+        if (entries.length === 0) {
+          container.innerHTML = renderEmptyState();
+          return;
+        }
+        container.innerHTML =
+          LicenseStore.settings.viewMode === 'table' ? renderTableView(entries) : renderCardView(entries);
+        attachImageFallbacks(container);
+      }
+
+      function updateFilterPillsUI() {
+        document.querySelectorAll('#statusFilterBar .status-pill').forEach((btn) => {
+          const active = btn.dataset.status === UIState.statusFilter;
+          btn.className = active
+            ? 'status-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition bg-indigo-600 text-white shadow-xs'
+            : 'status-pill px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+        });
+      }
+
+      function updateViewToggleUI() {
+        const isCard = LicenseStore.settings.viewMode === 'card';
+        const activeCls =
+          'inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-xs transition';
+        const idleCls =
+          'inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition';
+        document.getElementById('btnViewCard').className = isCard ? activeCls : idleCls;
+        document.getElementById('btnViewTable').className = !isCard ? activeCls : idleCls;
+      }
+
+      /* =====================================================================
+         9. ADD / EDIT FORM MODAL LOGIC
+      ===================================================================== */
+      function getSelectedLicenseType() {
+        const checked = document.querySelector('input[name="licenseType"]:checked');
+        return checked ? checked.value : 'subscription';
+      }
+
+      function updateFormLogoPreview() {
+        const box = document.getElementById('logoPreviewBox');
+        const badge = document.getElementById('logoSourceBadge');
+        const resetBtn = document.getElementById('btnResetLogo');
+        const name = document.getElementById('fieldName').value.trim() || 'PM';
+        const domain = LogoUtils.cleanDomain(document.getElementById('fieldDomain').value);
+
+        if (UIState.formLogoDataUrl) {
+          badge.textContent = 'Ảnh tải lên (Base64)';
+          resetBtn.classList.remove('hidden');
+          box.innerHTML = `<img src="${escapeHtml(UIState.formLogoDataUrl)}" alt="Preview" class="w-full h-full object-contain p-1" />`;
+          return;
+        }
+
+        resetBtn.classList.add('hidden');
+        const favUrl = LogoUtils.faviconUrl(domain);
+        const initials = escapeHtml(LogoUtils.getInitials(name));
+        const colorCls = LogoUtils.getAvatarColor(name);
+
+        if (favUrl) {
+          badge.textContent = `Favicon: ${domain}`;
+          box.innerHTML = `
+            <div class="w-full h-full relative flex items-center justify-center">
+              <img src="${escapeHtml(favUrl)}" alt="Favicon" class="w-full h-full object-contain p-1.5 js-logo-img" />
+              <div class="hidden absolute inset-0 ${colorCls} text-lg font-bold items-center justify-center js-logo-fallback">${initials}</div>
+            </div>
+          `;
+          attachImageFallbacks(box);
+        } else {
+          badge.textContent = 'Avatar mặc định';
+          box.innerHTML = `<div class="w-full h-full ${colorCls} text-lg font-bold flex items-center justify-center">${initials}</div>`;
+        }
+      }
+
+      function syncLicenseTypeVisibility() {
+        const isLifetime = getSelectedLicenseType() === 'lifetime';
+        document.getElementById('expiryFieldWrapper').classList.toggle('hidden', isLifetime);
+        document.getElementById('durationSection').classList.toggle('hidden', isLifetime);
+        document.getElementById('autoRenewWrapper').classList.toggle('opacity-50', isLifetime);
+        document.getElementById('fieldAutoRenew').disabled = isLifetime;
+        document.getElementById('fieldExpiryDate').required = !isLifetime;
+        updateLiveFormHints();
+      }
+
+      function recalcExpiryFromDuration() {
+        if (getSelectedLicenseType() === 'lifetime') return;
+        const purchase = document.getElementById('fieldPurchaseDate').value || DateUtils.todayStr();
+        const val = parseInt(document.getElementById('fieldDurationVal').value, 10) || 1;
+        const unit = document.getElementById('fieldDurationUnit').value;
+        document.getElementById('fieldExpiryDate').value = DateUtils.addDuration(purchase, val, unit);
+        updateLiveFormHints();
+      }
+
+      function updateLiveFormHints() {
+        const expiryHint = document.getElementById('liveExpiryHint');
+        const annualHint = document.getElementById('liveAnnualCostHint');
+        const isLifetime = getSelectedLicenseType() === 'lifetime';
+
+        if (!isLifetime) {
+          const exp = document.getElementById('fieldExpiryDate').value;
+          if (exp) {
+            const days = DateUtils.diffDays(exp, DateUtils.todayStr());
+            if (days < 0) expiryHint.textContent = `Đã quá hạn ${Math.abs(days)} ngày`;
+            else if (days === 0) expiryHint.textContent = 'Hết hạn hôm nay';
+            else expiryHint.textContent = `Còn ${days} ngày`;
+          } else {
+            expiryHint.textContent = '';
+          }
+        } else {
+          expiryHint.textContent = '';
+        }
+
+        const cost = parseFloat(document.getElementById('fieldCost').value) || 0;
+        const currency = document.getElementById('fieldCurrency').value;
+        if (cost > 0 && !isLifetime) {
+          const tempItem = {
+            licenseType: 'subscription',
+            purchaseDate: document.getElementById('fieldPurchaseDate').value || DateUtils.todayStr(),
+            expiryDate: document.getElementById('fieldExpiryDate').value || DateUtils.todayStr(),
+            durationValue: parseInt(document.getElementById('fieldDurationVal').value, 10) || 1,
+            durationUnit: document.getElementById('fieldDurationUnit').value,
+            cost,
+            currency,
+          };
+          const annVND = CostUtils.annualizedVND(tempItem, LicenseStore.settings.usdToVnd);
+          annualHint.textContent = `≈ ${CostUtils.formatMoney(annVND, 'VND')} / năm`;
+        } else if (cost > 0 && isLifetime && currency === 'USD') {
+          const vnd = CostUtils.toVND(cost, 'USD', LicenseStore.settings.usdToVnd);
+          annualHint.textContent = `≈ ${CostUtils.formatMoney(vnd, 'VND')}`;
+        } else {
+          annualHint.textContent = '';
+        }
+      }
+
+      function openFormModal(editItem = null) {
+        const form = document.getElementById('softwareForm');
+        form.reset();
+        document.getElementById('uploadSizeHint').textContent = '';
+
+        // Reset secret visibility
+        const secretInput = document.getElementById('fieldSecret');
+        secretInput.type = 'password';
+        document.getElementById('formSecretToggleText').textContent = 'Hiện nội dung';
+
+        if (editItem) {
+          document.getElementById('modalFormTitle').textContent = 'Chỉnh sửa phần mềm';
+          document.getElementById('fieldId').value = editItem.id;
+          document.getElementById('fieldName').value = editItem.name || '';
+          document.getElementById('fieldCategory').value = editItem.category || 'Khác';
+          document.getElementById('fieldDomain').value = editItem.domain || '';
+          UIState.formLogoDataUrl = editItem.logoDataUrl || '';
+
+          const radio = document.querySelector(`input[name="licenseType"][value="${editItem.licenseType || 'subscription'}"]`);
+          if (radio) radio.checked = true;
+
+          document.getElementById('fieldPurchaseDate').value = editItem.purchaseDate || DateUtils.todayStr();
+          document.getElementById('fieldDurationVal').value = editItem.durationValue || 1;
+          document.getElementById('fieldDurationUnit').value = editItem.durationUnit || 'years';
+          document.getElementById('fieldExpiryDate').value = editItem.expiryDate || '';
+          document.getElementById('fieldCost').value = editItem.cost || '';
+          document.getElementById('fieldCurrency').value = editItem.currency || 'VND';
+          document.getElementById('fieldAccount').value = editItem.account || '';
+          document.getElementById('fieldAutoRenew').checked = Boolean(editItem.autoRenew);
+          document.getElementById('fieldSecret').value = editItem.secretNote || '';
+        } else {
+          document.getElementById('modalFormTitle').textContent = 'Thêm phần mềm bản quyền';
+          document.getElementById('fieldId').value = '';
+          UIState.formLogoDataUrl = '';
+          document.getElementById('fieldPurchaseDate').value = DateUtils.todayStr();
+          document.getElementById('fieldDurationVal').value = 1;
+          document.getElementById('fieldDurationUnit').value = 'years';
+          document.getElementById('fieldCurrency').value = 'VND';
+          recalcExpiryFromDuration();
+        }
+
+        syncLicenseTypeVisibility();
+        updateFormLogoPreview();
+        document.getElementById('modalForm').classList.remove('hidden');
+        document.getElementById('fieldName').focus();
+      }
+
+      function closeFormModal() {
+        document.getElementById('modalForm').classList.add('hidden');
+      }
+
+      /* =====================================================================
+         10. GENERIC IN-PAGE DIALOG MODAL (NO alert / confirm / prompt)
+      ===================================================================== */
+      function openDialog({ title, message, tone = 'danger', customHTML = '', actions = [] }) {
+        const modal = document.getElementById('modalDialog');
+        const iconBox = document.getElementById('dialogIcon');
+        const customBody = document.getElementById('dialogCustomBody');
+        const actionBox = document.getElementById('dialogActions');
+
+        document.getElementById('dialogTitle').textContent = title;
+        document.getElementById('dialogMessage').textContent = message;
+
+        if (tone === 'danger') {
+          iconBox.className = 'w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0';
+          iconBox.innerHTML = '<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>';
+        } else {
+          iconBox.className = 'w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0';
+          iconBox.innerHTML = '<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
+        }
+
+        if (customHTML) {
+          customBody.innerHTML = customHTML;
+          customBody.classList.remove('hidden');
+        } else {
+          customBody.innerHTML = '';
+          customBody.classList.add('hidden');
+        }
+
+        actionBox.innerHTML = '';
+        actions.forEach((act) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = act.label;
+          btn.className =
+            act.variant === 'danger'
+              ? 'px-4 py-2 text-sm font-semibold rounded-xl bg-rose-600 hover:bg-rose-700 text-white transition'
+              : act.variant === 'primary'
+              ? 'px-4 py-2 text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition'
+              : 'px-4 py-2 text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition';
+          btn.addEventListener('click', () => {
+            if (act.onClick) act.onClick();
+            if (!act.keepOpen) closeDialog();
+          });
+          actionBox.appendChild(btn);
+        });
+
+        modal.classList.remove('hidden');
+      }
+
+      function closeDialog() {
+        document.getElementById('modalDialog').classList.add('hidden');
+      }
+
+      /* =====================================================================
+         11. EVENT BINDINGS & INITIALIZATION
+      ===================================================================== */
+      function bindEvents() {
+        // Theme toggle
+        document.getElementById('btnThemeToggle').addEventListener('click', () => {
+          const isDark = document.documentElement.classList.contains('dark');
+          applyTheme(!isDark);
+        });
+
+        // Add button
+        document.getElementById('btnAddSoftware').addEventListener('click', () => openFormModal());
+
+        // Clear sample data
+        document.getElementById('btnClearSample').addEventListener('click', () => {
+          openDialog({
+            title: 'Xóa toàn bộ dữ liệu mẫu?',
+            message: 'Các phần mềm mẫu ban đầu sẽ bị xóa. Những phần mềm bạn tự thêm hoặc đã chỉnh sửa vẫn được giữ nguyên.',
+            tone: 'danger',
+            actions: [
+              { label: 'Hủy' },
+              {
+                label: 'Xóa dữ liệu mẫu',
+                variant: 'danger',
+                onClick: () => {
+                  const removed = LicenseStore.clearSamples();
+                  renderAll();
+                  showToast(`Đã xóa ${removed} phần mềm mẫu`);
+                },
+              },
+            ],
+          });
+        });
+
+        // Dashboard quick filter cards
+        document.querySelectorAll('[data-quick-filter]').forEach((card) => {
+          card.addEventListener('click', () => {
+            UIState.statusFilter = card.dataset.quickFilter;
+            renderAll();
+          });
+        });
+
+        // Cost period toggle
+        document.getElementById('btnCostMonthly').addEventListener('click', () => {
+          LicenseStore.settings.costPeriod = 'monthly';
+          LicenseStore.saveSettings();
+          renderDashboard();
+        });
+        document.getElementById('btnCostYearly').addEventListener('click', () => {
+          LicenseStore.settings.costPeriod = 'yearly';
+          LicenseStore.saveSettings();
+          renderDashboard();
+        });
+
+        // Edit exchange rate
+        document.getElementById('btnEditRate').addEventListener('click', () => {
+          openDialog({
+            title: 'Cập nhật tỷ giá quy đổi',
+            message: 'Tỷ giá dùng để ước tính tổng chi phí gia hạn theo VND khi bạn có phần mềm tính phí bằng USD.',
+            tone: 'info',
+            customHTML: `
+              <div>
+                <label for="inputUsdRate" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">1 USD bằng (VND)</label>
+                <input id="inputUsdRate" type="number" min="1000" step="100" value="${LicenseStore.settings.usdToVnd}"
+                  class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+              </div>
+            `,
+            actions: [
+              { label: 'Hủy' },
+              {
+                label: 'Lưu tỷ giá',
+                variant: 'primary',
+                onClick: () => {
+                  const val = parseInt(document.getElementById('inputUsdRate').value, 10);
+                  if (val && val >= 1000) {
+                    LicenseStore.settings.usdToVnd = val;
+                    LicenseStore.saveSettings();
+                    renderAll();
+                    showToast(`Đã cập nhật tỷ giá: 1 USD = ${val.toLocaleString('vi-VN')} ₫`);
+                  }
+                },
+              },
+            ],
+          });
+        });
+
+        // Search
+        const searchInput = document.getElementById('inputSearch');
+        const clearSearchBtn = document.getElementById('btnClearSearch');
+        searchInput.addEventListener('input', () => {
+          UIState.search = searchInput.value;
+          clearSearchBtn.classList.toggle('hidden', !UIState.search);
+          renderAll();
+        });
+        clearSearchBtn.addEventListener('click', () => {
+          searchInput.value = '';
+          UIState.search = '';
+          clearSearchBtn.classList.add('hidden');
+          renderAll();
+          searchInput.focus();
+        });
+
+        // Category & Sort
+        document.getElementById('selectCategory').addEventListener('change', (e) => {
+          UIState.categoryFilter = e.target.value;
+          renderAll();
+        });
+        document.getElementById('selectSort').addEventListener('change', (e) => {
+          UIState.sortBy = e.target.value;
+          renderAll();
+        });
+
+        // Status filter pills
+        document.getElementById('statusFilterBar').addEventListener('click', (e) => {
+          const btn = e.target.closest('.status-pill');
+          if (!btn) return;
+          UIState.statusFilter = btn.dataset.status;
+          renderAll();
+        });
+
+        // View switcher
+        document.getElementById('btnViewCard').addEventListener('click', () => {
+          LicenseStore.settings.viewMode = 'card';
+          LicenseStore.saveSettings();
+          renderAll();
+        });
+        document.getElementById('btnViewTable').addEventListener('click', () => {
+          LicenseStore.settings.viewMode = 'table';
+          LicenseStore.saveSettings();
+          renderAll();
+        });
+
+        // Export JSON
+        document.getElementById('btnExport').addEventListener('click', () => {
+          const json = LicenseStore.exportPayload();
+          const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `licensehub-backup-${DateUtils.todayStr()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast(`Đã sao lưu ${LicenseStore.items.length} phần mềm ra file JSON`);
+        });
+
+        // Import JSON
+        const importInput = document.getElementById('inputImportFile');
+        document.getElementById('btnImportTrigger').addEventListener('click', () => {
+          importInput.value = '';
+          importInput.click();
+        });
+        importInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const result = LicenseStore.validateImport(ev.target.result);
+              if (result.items.length === 0) {
+                showToast('File JSON không chứa phần mềm hợp lệ nào.', 'error');
+                return;
+              }
+              openDialog({
+                title: `Khôi phục ${result.items.length} phần mềm`,
+                message: 'Bạn muốn ghi đè toàn bộ danh sách hiện tại hay gộp thêm vào danh sách đang có?',
+                tone: 'info',
+                actions: [
+                  { label: 'Hủy' },
+                  {
+                    label: 'Gộp thêm',
+                    onClick: () => {
+                      const existingIds = new Set(LicenseStore.items.map((x) => x.id));
+                      result.items.forEach((item) => {
+                        if (existingIds.has(item.id)) {
+                          item.id = 'lic_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+                        }
+                        LicenseStore.items.push(item);
+                      });
+                      if (result.usdToVnd) {
+                        LicenseStore.settings.usdToVnd = result.usdToVnd;
+                        LicenseStore.saveSettings();
+                      }
+                      LicenseStore.saveItems();
+                      renderAll();
+                      showToast(`Đã gộp thêm ${result.items.length} phần mềm`);
+                    },
+                  },
+                  {
+                    label: 'Ghi đè toàn bộ',
+                    variant: 'primary',
+                    onClick: () => {
+                      LicenseStore.items = result.items;
+                      if (result.usdToVnd) {
+                        LicenseStore.settings.usdToVnd = result.usdToVnd;
+                        LicenseStore.saveSettings();
+                      }
+                      LicenseStore.saveItems();
+                      renderAll();
+                      showToast(`Đã khôi phục ${result.items.length} phần mềm`);
+                    },
+                  },
+                ],
+              });
+            } catch (err) {
+              showToast('Không thể đọc file JSON: ' + err.message, 'error');
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        // Delegated Actions on List Container
+        document.getElementById('listContainer').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-action]');
+          if (!btn) return;
+          const action = btn.dataset.action;
+          const id = btn.dataset.id;
+
+          if (action === 'open-add') {
+            openFormModal();
+            return;
+          }
+          if (action === 'reset-filters') {
+            UIState.search = '';
+            UIState.statusFilter = 'all';
+            UIState.categoryFilter = 'all';
+            document.getElementById('inputSearch').value = '';
+            document.getElementById('btnClearSearch').classList.add('hidden');
+            document.getElementById('selectCategory').value = 'all';
+            renderAll();
+            return;
+          }
+
+          const item = LicenseStore.items.find((x) => x.id === id);
+          if (!item) return;
+
+          if (action === 'toggle-secret') {
+            if (UIState.revealedSecrets.has(id)) UIState.revealedSecrets.delete(id);
+            else UIState.revealedSecrets.add(id);
+            renderAll();
+          } else if (action === 'copy-secret') {
+            copyToClipboard(item.secretNote);
+          } else if (action === 'renew-1m') {
+            const updated = LicenseStore.quickRenew(id, 1, 'months');
+            if (updated) {
+              renderAll();
+              showToast(`Đã gia hạn "${updated.name}" thêm 1 tháng → ${DateUtils.formatVN(updated.expiryDate)}`);
+            }
+          } else if (action === 'renew-1y') {
+            const updated = LicenseStore.quickRenew(id, 1, 'years');
+            if (updated) {
+              renderAll();
+              showToast(`Đã gia hạn "${updated.name}" thêm 1 năm → ${DateUtils.formatVN(updated.expiryDate)}`);
+            }
+          } else if (action === 'ics') {
+            if (IcsUtils.download(item)) {
+              showToast(`Đã tạo lịch nhắc .ics cho "${item.name}" (nhắc trước 7 & 1 ngày)`, 'info');
+            }
+          } else if (action === 'edit') {
+            openFormModal(item);
+          } else if (action === 'delete') {
+            openDialog({
+              title: `Xóa "${item.name}"?`,
+              message: 'Hành động này sẽ xóa phần mềm khỏi danh sách trên trình duyệt và không thể hoàn tác.',
+              tone: 'danger',
+              actions: [
+                { label: 'Hủy' },
+                {
+                  label: 'Xóa ngay',
+                  variant: 'danger',
+                  onClick: () => {
+                    LicenseStore.remove(id);
+                    UIState.revealedSecrets.delete(id);
+                    renderAll();
+                    showToast(`Đã xóa "${item.name}"`);
+                  },
+                },
+              ],
+            });
+          }
+        });
+
+        // Form Modal Controls
+        document.getElementById('btnCloseModalForm').addEventListener('click', closeFormModal);
+        document.getElementById('btnCancelForm').addEventListener('click', closeFormModal);
+        document.getElementById('modalForm').addEventListener('click', (e) => {
+          if (e.target.id === 'modalForm') closeFormModal();
+        });
+        document.getElementById('modalDialog').addEventListener('click', (e) => {
+          if (e.target.id === 'modalDialog') closeDialog();
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeFormModal();
+            closeDialog();
+          }
+        });
+
+        // Logo controls inside form
+        let domainDebounce = null;
+        document.getElementById('fieldDomain').addEventListener('input', () => {
+          clearTimeout(domainDebounce);
+          domainDebounce = setTimeout(() => {
+            if (!UIState.formLogoDataUrl) updateFormLogoPreview();
+          }, 220);
+        });
+
+        document.getElementById('fieldName').addEventListener('input', () => {
+          if (!UIState.formLogoDataUrl && !document.getElementById('fieldDomain').value.trim()) {
+            updateFormLogoPreview();
+          }
+        });
+
+        document.getElementById('btnGuessDomain').addEventListener('click', () => {
+          const name = document.getElementById('fieldName').value.trim();
+          if (!name) {
+            showToast('Hãy nhập tên phần mềm trước để tự đoán tên miền', 'info');
+            return;
+          }
+          const guessed = LogoUtils.guessDomainFromName(name);
+          document.getElementById('fieldDomain').value = guessed;
+          UIState.formLogoDataUrl = '';
+          document.getElementById('uploadSizeHint').textContent = '';
+          updateFormLogoPreview();
+        });
+
+        const logoFileInput = document.getElementById('inputLogoFile');
+        document.getElementById('btnUploadLogo').addEventListener('click', () => {
+          logoFileInput.value = '';
+          logoFileInput.click();
+        });
+        logoFileInput.addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const resized = await LogoUtils.resizeImageFile(file, 128);
+            UIState.formLogoDataUrl = resized.dataUrl;
+            const kb = (resized.bytes / 1024).toFixed(1);
+            document.getElementById('uploadSizeHint').textContent = `${resized.width}×${resized.height}px (${kb} KB)`;
+            updateFormLogoPreview();
+          } catch (err) {
+            showToast(err.message || 'Không thể xử lý ảnh', 'error');
+          }
+        });
+
+        document.getElementById('btnResetLogo').addEventListener('click', () => {
+          UIState.formLogoDataUrl = '';
+          document.getElementById('uploadSizeHint').textContent = '';
+          updateFormLogoPreview();
+        });
+
+        // License type radios
+        document.querySelectorAll('input[name="licenseType"]').forEach((radio) => {
+          radio.addEventListener('change', () => {
+            syncLicenseTypeVisibility();
+            if (radio.value === 'subscription' && !document.getElementById('fieldExpiryDate').value) {
+              recalcExpiryFromDuration();
+            }
+          });
+        });
+
+        // Duration presets
+        document.getElementById('durationPresets').addEventListener('click', (e) => {
+          const btn = e.target.closest('.preset-btn');
+          if (!btn) return;
+          document.getElementById('fieldDurationVal').value = btn.dataset.val;
+          document.getElementById('fieldDurationUnit').value = btn.dataset.unit;
+          recalcExpiryFromDuration();
+        });
+
+        document.getElementById('fieldPurchaseDate').addEventListener('change', recalcExpiryFromDuration);
+        document.getElementById('fieldDurationVal').addEventListener('input', recalcExpiryFromDuration);
+        document.getElementById('fieldDurationUnit').addEventListener('change', recalcExpiryFromDuration);
+        document.getElementById('btnApplyDuration').addEventListener('click', recalcExpiryFromDuration);
+        document.getElementById('fieldExpiryDate').addEventListener('change', updateLiveFormHints);
+        document.getElementById('fieldCost').addEventListener('input', updateLiveFormHints);
+        document.getElementById('fieldCurrency').addEventListener('change', updateLiveFormHints);
+
+        // Secret toggle in form
+        document.getElementById('btnToggleFormSecret').addEventListener('click', () => {
+          const input = document.getElementById('fieldSecret');
+          const showing = input.type === 'text';
+          input.type = showing ? 'password' : 'text';
+          document.getElementById('formSecretToggleText').textContent = showing ? 'Hiện nội dung' : 'Ẩn nội dung';
+        });
+
+        // Form submit
+        document.getElementById('softwareForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('fieldName').value.trim();
+          if (!name) {
+            showToast('Vui lòng nhập tên phần mềm', 'error');
+            return;
+          }
+
+          const licenseType = getSelectedLicenseType();
+          const purchaseDate = document.getElementById('fieldPurchaseDate').value || DateUtils.todayStr();
+          let expiryDate = '';
+          if (licenseType === 'subscription') {
+            expiryDate = document.getElementById('fieldExpiryDate').value;
+            if (!expiryDate) {
+              recalcExpiryFromDuration();
+              expiryDate = document.getElementById('fieldExpiryDate').value;
+            }
+          }
+
+          const payload = {
+            name,
+            category: document.getElementById('fieldCategory').value,
+            domain: LogoUtils.cleanDomain(document.getElementById('fieldDomain').value),
+            logoDataUrl: UIState.formLogoDataUrl,
+            licenseType,
+            purchaseDate,
+            durationValue: parseInt(document.getElementById('fieldDurationVal').value, 10) || 1,
+            durationUnit: document.getElementById('fieldDurationUnit').value,
+            expiryDate,
+            cost: Math.max(0, parseFloat(document.getElementById('fieldCost').value) || 0),
+            currency: document.getElementById('fieldCurrency').value,
+            account: document.getElementById('fieldAccount').value.trim(),
+            autoRenew: licenseType === 'subscription' ? document.getElementById('fieldAutoRenew').checked : false,
+            secretNote: document.getElementById('fieldSecret').value.trim(),
+          };
+
+          const editId = document.getElementById('fieldId').value;
+          if (editId) {
+            LicenseStore.update(editId, payload);
+            showToast(`Đã cập nhật "${name}"`);
+          } else {
+            LicenseStore.add(payload);
+            showToast(`Đã thêm "${name}" vào danh sách`);
+          }
+
+          closeFormModal();
+          renderAll();
+        });
+      }
+
+      // Bootstrap
+      initTheme();
+      LicenseStore.load();
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
